@@ -4,6 +4,8 @@ Classic **Shandalar / ManaLink 1.3.2** packaged for modern **Apple Silicon and I
 
 This project makes the old **Home of the Underdogs (HOTU)** version of Shandalar easy to launch on modern macOS without requiring users to manually configure a Windows compatibility environment.
 
+> **This fork** adds windowed mode, a launch window and optional CRT scanlines: see [windowed-mode](windowed-mode/README.md). Everything below is from the original project.
+
 ## Download
 
 Download the newest version from the **Releases** section of this repository.

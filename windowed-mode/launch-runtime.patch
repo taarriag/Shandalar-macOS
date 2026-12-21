@@ -1,0 +1,42 @@
+--- a/launch-runtime
++++ b/launch-runtime
+@@ -52,6 +52,39 @@
+   printf '%s\n' 'ERROR: Shandalar native presentation library is missing.' >> "$log"
+   exit 70
+ fi
++# Ask for full screen or a window, and for scanlines (see display-choice.sh). Full screen
++# without scanlines is the original app; a window needs ShandalarWindowed.dylib.
++choice=$(sh "$bundle_resources/display-choice.sh" "$support_root/display-choice.txt") || choice='fullscreen|off'
++printf '%s\n' "Display choice: $choice" >> "$log"
++scanlines=${choice#*|}
++choice=${choice%|*}
++game_size=1024x768
++case "$choice" in
++  cancel) exit 0 ;;
++  *x*\ [1-4])
++    if /usr/bin/perl "$bundle_resources/set-game-size.pl" "$runtime_state/system.img" "${choice% *}" >> "$log" 2>&1; then
++      game_size=${choice% *}
++      export SHANDALAR_WINDOW_SCALE="${choice#* }"
++    else
++      export SHANDALAR_WINDOW_SCALE=1
++    fi
++    export SHANDALAR_WINDOW_SIZE="$game_size"
++    sed -e 's/^fullscreen=.*/fullscreen=false/' -e 's/^maximize=.*/maximize=false/' \
++      -e "s/^windowresolution=.*/windowresolution=$game_size/" "$config" > "$config.windowed"
++    config="$config.windowed"
++    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarWindowed.dylib"
++    ;;
++  *)
++    # Undo a smaller size left by a windowed session.
++    /usr/bin/perl "$bundle_resources/set-game-size.pl" "$runtime_state/system.img" 1024x768 >> "$log" 2>&1 || true
++    ;;
++esac
++case "$scanlines" in
++  light|accurate|medium|strong)
++    export SHANDALAR_SCANLINES="$scanlines"
++    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarScanlines.dylib${DYLD_INSERT_LIBRARIES:+:$DYLD_INSERT_LIBRARIES}"
++    ;;
++esac
+ # Apply window branding only in this child; never change system-wide settings.
+ export DYLD_INSERT_LIBRARIES="$presentation${DYLD_INSERT_LIBRARIES:+:$DYLD_INSERT_LIBRARIES}"
+ # One low-volume timing line per second supports post-session clock diagnostics.
