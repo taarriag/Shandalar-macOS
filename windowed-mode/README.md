@@ -6,8 +6,9 @@ An add-on for Shandalar.app 1.1.5. Each launch asks how to play and remembers th
 - **Resolution**: 640x480, 800x600 or 1024x768, all supported by the game itself.
 - **Multiplier**: 1x to 4x, remembered for each resolution. A size too big for the screen
   opens at the biggest multiplier that fits.
-- **Scanlines**: Light, Period accurate (15-inch PC monitor), Medium or Strong. In a
-  window at 2x or more there is one line per row of the game's picture.
+- **Scanlines**: Light, Smooth CRT, Period accurate (15-inch PC monitor), Medium or
+  Strong. In a window at 2x or more there is one line per row of the game's picture.
+  Smooth CRT also blends the pixels together; it is meant for 2x and full screen.
 
 The first time it suggests a 1024x768 window at 1x without scanlines.
 

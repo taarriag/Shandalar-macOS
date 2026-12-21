@@ -32,7 +32,7 @@
 +    ;;
 +esac
 +case "$scanlines" in
-+  light|accurate|medium|strong)
++  light|smooth|accurate|medium|strong)
 +    export SHANDALAR_SCANLINES="$scanlines"
 +    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarScanlines.dylib${DYLD_INSERT_LIBRARIES:+:$DYLD_INSERT_LIBRARIES}"
 +    ;;

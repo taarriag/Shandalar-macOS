@@ -6,6 +6,7 @@ ObjC.import('AppKit');
 const kSizes = ['640x480', '800x600', '1024x768'];
 const kScales = [1, 2, 3, 4];
 const kStyles = [['light', 'Light'],
+                 ['smooth', 'Smooth CRT (softer pixels)'],
                  ['accurate', 'Period accurate (15-inch PC monitor)'],
                  ['medium', 'Medium'],
                  ['strong', 'Strong (arcade or TV look)']];

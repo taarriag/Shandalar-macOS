@@ -2,7 +2,7 @@
 # Shows the launch window (display-choice.js), remembers what was selected, also after
 # Cancel, and prints one line for launch-runtime:
 #   cancel | fullscreen|SCANLINES | WIDTHxHEIGHT SCALE|SCANLINES
-# for example "800x600 2|light". SCANLINES is off, light, accurate, medium or strong.
+# for example "800x600 2|light". SCANLINES is off, light, smooth, accurate, medium or strong.
 # Usage: display-choice.sh SETTINGS_FILE
 settings=$1
 
@@ -22,7 +22,7 @@ read_choices() {
       size=640x480|size=800x600|size=1024x768) size=$value ;;
       scales=640x480\ [1-4],800x600\ [1-4],1024x768\ [1-4]) scales=$value ;;
       scanlines=off|scanlines=on) scanlines=$value ;;
-      style=light|style=accurate|style=medium|style=strong) style=$value ;;
+      style=light|style=smooth|style=accurate|style=medium|style=strong) style=$value ;;
     esac
   done
 }
