@@ -1,11 +1,11 @@
 --- a/launch-runtime
 +++ b/launch-runtime
-@@ -52,6 +52,39 @@
+@@ -52,6 +52,41 @@
    printf '%s\n' 'ERROR: Shandalar native presentation library is missing.' >> "$log"
    exit 70
  fi
 +# Ask for full screen or a window, and for scanlines (see display-choice.sh). Full screen
-+# without scanlines is the original app; a window needs ShandalarWindowed.dylib.
++# without scanlines starts exactly what the original app starts.
 +choice=$(sh "$bundle_resources/display-choice.sh" "$support_root/display-choice.txt") || choice='fullscreen|off'
 +printf '%s\n' "Display choice: $choice" >> "$log"
 +scanlines=${choice#*|}
@@ -21,13 +21,15 @@
 +      export SHANDALAR_WINDOW_SCALE=1
 +    fi
 +    export SHANDALAR_WINDOW_SIZE="$game_size"
++    # Also raises the emulated processor speed by 30%.
 +    sed -e 's/^fullscreen=.*/fullscreen=false/' -e 's/^maximize=.*/maximize=false/' \
-+      -e "s/^windowresolution=.*/windowresolution=$game_size/" "$config" > "$config.windowed"
++      -e "s/^windowresolution=.*/windowresolution=$game_size/" \
++      -e 's/^cycles=fixed 100000$/cycles=fixed 130000/' "$config" > "$config.windowed"
 +    config="$config.windowed"
 +    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarWindowed.dylib"
 +    ;;
 +  *)
-+    # Undo a smaller size left by a windowed session.
++    # Undo a smaller size left by a windowed session; otherwise this changes nothing.
 +    /usr/bin/perl "$bundle_resources/set-game-size.pl" "$runtime_state/system.img" 1024x768 >> "$log" 2>&1 || true
 +    ;;
 +esac

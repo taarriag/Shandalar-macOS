@@ -10,7 +10,8 @@ An add-on for Shandalar.app 1.1.5. Each launch asks how to play and remembers th
   Strong. In a window at 2x or more there is one line per row of the game's picture.
   Smooth CRT also blends the pixels together; it is meant for 2x and full screen.
 
-The first time it suggests a 1024x768 window at 1x without scanlines.
+A window also raises the emulated processor speed by 30% (130000 cycles instead of
+100000), which an Apple M3 keeps up with. A slower Mac may stutter.
 
 In a window the game's pointer follows the Mac pointer; the mouse is never trapped.
 
