@@ -2,7 +2,8 @@
 # Sets the Windows 98 screen size the game runs at (the game has its own artwork for
 # all three sizes). It changes four numbers inside two of the wrapper's own helper
 # programs in the disk image: SETMODE.EXE sets the size, BOOTUI.EXE checks it.
-# Nothing is moved or grown, and nothing is written unless all four are found.
+# Nothing is moved or grown, and nothing is written unless all four are found and at
+# least one has to change.
 # Usage: set-game-size.pl IMAGE 1024x768|800x600|640x480
 use strict;
 use warnings;
@@ -44,8 +45,12 @@ sub Locate {
 my %at = map { $_ => Locate($_) } keys %code;
 for my $name (keys %code) {
   for ([6, $w], [$code{$name}[2] + 6, $h]) {
-    seek $f, $at{$name} + $_->[0], 0;
-    print $f pack 'V', $_->[1];
+    my ($offset, $number) = ($at{$name} + $_->[0], pack 'V', $_->[1]);
+    seek $f, $offset, 0;
+    read $f, my $old, 4;
+    next if $old eq $number;
+    seek $f, $offset, 0;
+    print $f $number;
   }
 }
 close $f or die "could not write the disk image: $!\n";

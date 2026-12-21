@@ -2,7 +2,8 @@
 
 An add-on for Shandalar.app 1.1.5. Each launch asks how to play and remembers the answer:
 
-- **Full screen**, as in the original app, or **Windowed**.
+- **Full screen**, the default, or **Windowed**. Full screen without scanlines starts
+  exactly what the original app starts.
 - **Resolution**: 640x480, 800x600 or 1024x768, all supported by the game itself.
 - **Multiplier**: 1x to 4x, remembered for each resolution. A size too big for the screen
   opens at the biggest multiplier that fits.

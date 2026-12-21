@@ -7,7 +7,7 @@
 settings=$1
 
 # The choices the first time; the settings file replaces them with the remembered ones.
-mode=windowed
+mode=fullscreen
 size=1024x768
 scales='640x480 1,800x600 1,1024x768 1'  # each resolution has its own multiplier
 scanlines=off
