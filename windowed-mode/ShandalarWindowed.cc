@@ -8,10 +8,12 @@
 // the mouse itself: the Mac pointer drives the Windows 98 pointer directly, with no
 // grabbing. Windows 98 only accepts relative motion, so the add-on finds where the
 // guest keeps its pointer position and keeps correcting until both agree.
-// It also keeps the window at a whole multiple of the game's picture size.
+// It also keeps the window at a whole multiple of the game's picture size, and hides
+// the Mac pointer while it is over the picture, where the game draws its own.
 //
 // Environment: SHANDALAR_WINDOW_SCALE=1..4, SHANDALAR_WINDOW_SIZE=1024x768 (or the
 // smaller size the game was told to run at).
+#include <ApplicationServices/ApplicationServices.h>
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -49,7 +51,9 @@ struct {
   unsigned long (*total_pages)();
   void (*add_tick)(void (*)());
   void (*set_filter)(int (*)(void *, SdlEvent *), void *);
-  int (*show_cursor)(int);
+  uint32_t (*global_mouse)(int *, int *);
+  uint32_t (*window_flags)(SdlWindow *);
+  void (*get_position)(SdlWindow *, int *, int *);
   SdlWindow *(*window_from_id)(uint32_t);
   void (*get_size)(SdlWindow *, int *, int *);
   void (*set_size)(SdlWindow *, int, int);
@@ -163,14 +167,19 @@ int Step(int distance) {
   return distance < 0 ? -step : step;
 }
 
+SdlWindow *GameWindow() {
+  SdlWindow *window = dbx.window_from_id(1);
+  for (uint32_t id = 2; !window && id < 6; id++) window = dbx.window_from_id(id);
+  return window;
+}
+
 // Every 20 ms: makes the window the biggest multiple of the picture that
 // is not above `scale` and fits the screen, and centres it once.
 void KeepWindowSize() {
   static int ticks = 0;
   static bool placed = false;
   if (ticks++ % 20) return;
-  SdlWindow *window = dbx.window_from_id(1);
-  for (uint32_t id = 2; !window && id < 6; id++) window = dbx.window_from_id(id);
+  SdlWindow *window = GameWindow();
   if (!window || dbx.is_fullscreen()) return;
   int fit = scale;
   Rect area;
@@ -187,9 +196,34 @@ void KeepWindowSize() {
   }
 }
 
+// Hides the Mac pointer while it is over the picture of the active game window, and
+// shows it again as soon as it leaves, another app is used, or the mouse is not ready.
+// Checked from the pointer's position, so it does not depend on mouse events arriving.
+void KeepPointerHidden() {
+  static bool hidden = false;
+  static int ticks = 0;
+  if (ticks++ % 10) return;
+  constexpr uint32_t kInputFocus = 0x200;  // SDL_WINDOW_INPUT_FOCUS
+  bool hide = false;
+  SdlWindow *window = GameWindow();
+  if (window && find_phase == kFound && !dbx.is_locked() && !dbx.is_fullscreen() &&
+      (dbx.window_flags(window) & kInputFocus)) {
+    int x = 0, y = 0, left = 0, top = 0, w = 0, h = 0;
+    dbx.global_mouse(&x, &y);
+    dbx.get_position(window, &left, &top);
+    dbx.get_size(window, &w, &h);
+    hide = x >= left && y >= top && x < left + w && y < top + h;
+  }
+  if (hide == hidden) return;
+  hidden = hide;
+  if (hide) CGDisplayHideCursor(kCGNullDirectDisplay);
+  else CGDisplayShowCursor(kCGNullDirectDisplay);
+}
+
 // Runs every emulated millisecond on DOSBox-X's main thread.
 void Tick() {
   KeepWindowSize();
+  KeepPointerHidden();
   if (dbx.is_locked() || dbx.is_fullscreen()) { queue.clear(); return; }
   if (find_phase != kFound) { FindPointer(); return; }
   int x = -1, y = -1;
@@ -235,8 +269,6 @@ int Filter(void *, SdlEvent *event) {
   const int ex = motion ? event->motion.x : event->button.x;
   const int ey = motion ? event->motion.y : event->button.y;
   Item item = {Item::kMove, Clamp(ex * game_w / w, game_w), Clamp(ey * game_h / h, game_h), 0};
-  // The game draws its own pointer; hide the Mac's over the picture.
-  dbx.show_cursor(ex >= 0 && ey >= 0 && ex < w && ey < h && find_phase == kFound ? 0 : 1);
   if (motion) {
     if (!queue.empty() && queue.back().kind == Item::kMove) queue.back() = item;
     else queue.push_back(item);
@@ -272,7 +304,9 @@ __attribute__((constructor)) void Start() {
   ok &= Find(dbx.total_pages, "_Z14MEM_TotalPagesv");
   ok &= Find(dbx.add_tick, "_Z20TIMER_AddTickHandlerPFvvE");
   ok &= Find(dbx.set_filter, "SDL_SetEventFilter");
-  ok &= Find(dbx.show_cursor, "SDL_ShowCursor");
+  ok &= Find(dbx.global_mouse, "SDL_GetGlobalMouseState");
+  ok &= Find(dbx.window_flags, "SDL_GetWindowFlags");
+  ok &= Find(dbx.get_position, "SDL_GetWindowPosition");
   ok &= Find(dbx.window_from_id, "SDL_GetWindowFromID");
   ok &= Find(dbx.get_size, "SDL_GetWindowSize");
   ok &= Find(dbx.set_size, "SDL_SetWindowSize");

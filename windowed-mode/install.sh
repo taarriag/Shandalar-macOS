@@ -27,7 +27,8 @@ else
   trap 'rm -rf "$build"' EXIT
   flags=(-std=c++17 -O2 -Wall -Wextra -dynamiclib)
   flags+=(-arch arm64 -arch x86_64 -mmacosx-version-min=10.15)
-  clang++ "${flags[@]}" -o "$build/ShandalarWindowed.dylib" "$here/ShandalarWindowed.cc"
+  clang++ "${flags[@]}" -framework ApplicationServices \
+    -o "$build/ShandalarWindowed.dylib" "$here/ShandalarWindowed.cc"
   clang++ "${flags[@]}" -framework Metal -framework Foundation \
     -o "$build/ShandalarScanlines.dylib" "$here/ShandalarScanlines.mm"
   for f in $scripts; do cp "$here/$f" "$build/$f"; done
