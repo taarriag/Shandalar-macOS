@@ -12,7 +12,7 @@ const kStyles = [['light', 'Light'],
                  ['strong', 'Strong (arcade or TV look)']];
 
 // Layout, in points. The menus start at kMenuLeft; their labels end just before it.
-const kWidth = 400, kMenuLeft = 100, kLabelGap = 6;
+const kWidth = 440, kMenuLeft = 100, kLabelGap = 6;
 const kRadioHeight = 34, kRowHeight = 32;
 
 let ui = {};      // the controls
@@ -21,6 +21,7 @@ let scales = {};  // the multiplier last used with each resolution
 function selectedSize() { return kSizes[ui.sizeMenu.indexOfSelectedItem]; }
 function isWindowed() { return Number(ui.windowed.state) === 1; }
 function hasScanlines() { return Number(ui.scanlines.state) === 1; }
+function isFast() { return Number(ui.fast.state) === 1; }
 
 // Lists the final window size of every multiplier for the selected resolution, and
 // selects the one last used with it. A window too big for the screen opens at the
@@ -34,11 +35,16 @@ function fillScaleMenu() {
   ui.scaleMenu.selectItemAtIndex(kScales.indexOf(scales[selectedSize()]));
 }
 
-// Places the rows from top to bottom. Full screen has no resolution or multiplier.
+// Places the rows from top to bottom, each a label (or none) and a control. Full screen
+// has no resolution, multiplier or Fast mode.
 function arrange() {
   const windowRows = [[ui.sizeLabel, ui.sizeMenu], [ui.scaleLabel, ui.scaleMenu]];
-  for (const control of windowRows.flat()) control.hidden = !isWindowed();
-  const rows = (isWindowed() ? windowRows : []).concat([[ui.scanlines, ui.styleMenu]]);
+  const fastRow = [null, ui.fast];
+  for (const control of windowRows.concat([fastRow]).flat()) {
+    if (control) control.hidden = !isWindowed();
+  }
+  const rows = (isWindowed() ? windowRows : []).concat([[ui.scanlines, ui.styleMenu]],
+                                                         isWindowed() ? [fastRow] : []);
 
   let y = kRadioHeight + rows.length * kRowHeight;
   ui.view.setFrameSize($.NSMakeSize(kWidth, y));
@@ -47,8 +53,10 @@ function arrange() {
   y -= kRadioHeight;
   for (const [label, menu] of rows) {
     y -= kRowHeight;
-    menu.setFrameOrigin($.NSMakePoint(kMenuLeft, y + 4));
-    label.setFrameOrigin(
+    // Fast mode's checkbox lines up with the Scanlines checkbox above it.
+    const left = menu === ui.fast ? ui.scanlines.frame.origin.x : kMenuLeft;
+    menu.setFrameOrigin($.NSMakePoint(left, y + 4));
+    if (label) label.setFrameOrigin(
         $.NSMakePoint(kMenuLeft - kLabelGap - label.frame.size.width, y + 8));
   }
   ui.alert.layout;
@@ -65,6 +73,7 @@ ObjC.registerSubclass({
       scales[selectedSize()] = kScales[ui.scaleMenu.indexOfSelectedItem];
     }),
     'scanlinesChanged:': action(() => { ui.styleMenu.enabled = hasScanlines(); }),
+    'fastChanged:': action(() => {}),
   },
 });
 
@@ -113,6 +122,10 @@ function addControls(choices) {
   ui.styleMenu = addMenu(kStyles.map(([, title]) => title),
                          kStyles.findIndex(([style]) => style === choices.style));
   ui.styleMenu.enabled = hasScanlines();
+
+  ui.fast = add($.NSButton.checkboxWithTitleTargetAction(
+      'Fast mode (experimental, may have some issues)', actions, 'fastChanged:'));
+  ui.fast.state = choices.fast === 'on' ? 1 : 0;
 }
 
 function run(argv) {
@@ -145,5 +158,6 @@ function run(argv) {
           'size=' + selectedSize(),
           'scales=' + kSizes.map(size => `${size} ${scales[size]}`).join(','),
           'scanlines=' + (hasScanlines() ? 'on' : 'off'),
-          'style=' + kStyles[ui.styleMenu.indexOfSelectedItem][0]].join('\n');
+          'style=' + kStyles[ui.styleMenu.indexOfSelectedItem][0],
+          'fast=' + (isFast() ? 'on' : 'off')].join('\n');
 }

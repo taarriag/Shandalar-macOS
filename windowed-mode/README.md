@@ -14,6 +14,11 @@ An add-on for Shandalar.app 1.1.5. Each launch asks how to play and remembers th
 A window also raises the emulated processor speed by 30% (130000 cycles instead of
 100000), which an Apple M3 keeps up with. A slower Mac may stutter.
 
+**Fast mode** (a checkbox for windows) lets DOSBox-X run as many cycles as the Mac can
+(`cycles=max`) and skips redrawing unchanged frames. On an M3 it settles around 170000
+cycles, about 30% above the window default, but starts Windows a little slower, uses
+nearly a whole processor core, and may make sound or effects less steady.
+
 In a window the game's pointer follows the Mac pointer; the mouse is never trapped.
 
 ## Install

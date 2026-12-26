@@ -1,6 +1,6 @@
 --- a/launch-runtime
 +++ b/launch-runtime
-@@ -52,6 +52,41 @@
+@@ -52,6 +52,52 @@
    printf '%s\n' 'ERROR: Shandalar native presentation library is missing.' >> "$log"
    exit 70
  fi
@@ -8,8 +8,13 @@
 +# without scanlines starts exactly what the original app starts.
 +choice=$(sh "$bundle_resources/display-choice.sh" "$support_root/display-choice.txt") || choice='fullscreen|off'
 +printf '%s\n' "Display choice: $choice" >> "$log"
++# The choice is DISPLAY|SCANLINES, and for a window also |SPEED.
 +scanlines=${choice#*|}
-+choice=${choice%|*}
++speed=normal
++case "$scanlines" in
++  *\|*) speed=${scanlines#*|}; scanlines=${scanlines%%|*} ;;
++esac
++choice=${choice%%|*}
 +game_size=1024x768
 +case "$choice" in
 +  cancel) exit 0 ;;
@@ -25,6 +30,12 @@
 +    sed -e 's/^fullscreen=.*/fullscreen=false/' -e 's/^maximize=.*/maximize=false/' \
 +      -e "s/^windowresolution=.*/windowresolution=$game_size/" \
 +      -e 's/^cycles=fixed 100000$/cycles=fixed 130000/' "$config" > "$config.windowed"
++    if [ "$speed" = fast ]; then
++      # Fast mode: as many cycles as the Mac can run, and no redrawing of unchanged frames.
++      sed -i '' -e 's/^cycles=.*/cycles=max/' \
++        -e 's/^skip render if nothing changed=.*/skip render if nothing changed=true/' \
++        -e 's/^scanline render on demand=.*/scanline render on demand=true/' "$config.windowed"
++    fi
 +    config="$config.windowed"
 +    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarWindowed.dylib"
 +    ;;
