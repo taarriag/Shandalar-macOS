@@ -1,6 +1,6 @@
 --- a/launch-runtime
 +++ b/launch-runtime
-@@ -52,6 +52,52 @@
+@@ -52,6 +52,51 @@
    printf '%s\n' 'ERROR: Shandalar native presentation library is missing.' >> "$log"
    exit 70
  fi
@@ -31,10 +31,9 @@
 +      -e "s/^windowresolution=.*/windowresolution=$game_size/" \
 +      -e 's/^cycles=fixed 100000$/cycles=fixed 130000/' "$config" > "$config.windowed"
 +    if [ "$speed" = fast ]; then
-+      # Fast mode: as many cycles as the Mac can run, and no redrawing of unchanged frames.
-+      sed -i '' -e 's/^cycles=.*/cycles=max/' \
-+        -e 's/^skip render if nothing changed=.*/skip render if nothing changed=true/' \
-+        -e 's/^scanline render on demand=.*/scanline render on demand=true/' "$config.windowed"
++      # Fast mode: as many cycles as the Mac can run. (Skipping unchanged frames is left
++      # out: the app's loading cover then never sees the game, and the game seems frozen.)
++      sed -i '' -e 's/^cycles=.*/cycles=max/' "$config.windowed"
 +    fi
 +    config="$config.windowed"
 +    export DYLD_INSERT_LIBRARIES="$bundle_resources/ShandalarWindowed.dylib"
